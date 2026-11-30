@@ -1,0 +1,56 @@
+package com.example.traintimeapp.data
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "stops")
+data class Stop(
+    @PrimaryKey val stopId: String,
+    val stopName: String,
+    val stopLat: Double,
+    val stopLon: Double
+)
+
+@Entity(tableName = "routes")
+data class TrainRoute(
+    @PrimaryKey val routeId: String,
+    val shortName: String,
+    val longName: String
+)
+
+@Entity(tableName = "trips", indices = [Index("serviceId")])
+data class Trip(
+    @PrimaryKey val tripId: String,
+    val routeId: String,
+    val serviceId: String,
+    val headsign: String
+)
+
+@Entity(
+    tableName = "stop_times", primaryKeys = ["tripId", "stopSequence"],
+    indices = [Index("stopId")]
+)
+data class StopTime(
+    val tripId: String,
+    val stopSequence: Int,
+    val stopId: String,
+    val arrival: Int,    // seconds since midnight, can exceed 86400
+    val departure: Int
+)
+
+@Entity(tableName = "calendar")
+data class ServiceCalendar(
+    @PrimaryKey val serviceId: String,
+    val monday: Int, val tuesday: Int, val wednesday: Int, val thursday: Int,
+    val friday: Int, val saturday: Int, val sunday: Int,
+    val startDate: String,   // yyyyMMdd
+    val endDate: String
+)
+
+@Entity(tableName = "calendar_dates", primaryKeys = ["serviceId", "date"])
+data class ServiceException(
+    val serviceId: String,
+    val date: String,        // yyyyMMdd
+    val exceptionType: Int   // 1 = added, 2 = removed
+)
