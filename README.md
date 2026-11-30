@@ -1,4 +1,4 @@
-# New Mobile Proposal - TrackTrack
+# Mobile App Proposal - TrackTrack
 ## Overview
 
 TrackTrack is a working name. 
