@@ -1,13 +1,12 @@
-# New Mobile Proposal 3 - TrackTrack
+# Mobile App Proposal - TrackTrack
 ## Overview
 
-``TrackTrack`` is a train timetable app that brings back what GetThere.ie used to do: show each Irish Rail (and Bus Éireann) journey in an easy timeline. *``TrackTrack`` is a working name.*
+TrackTrack is a working name. 
 
-GetThere.ie has been down for a very long time. Irish Rail's own journey planner works, but it is less convenient to use.
-- Most buttons and features redirect to the website instead of working in the app itself.
-- It doesn't count the minutes until departure.
+There used to be a very convenient website called GetThere.ie. What it did was take the timetable for each journey an IrishRail train (and BusEireann bus) went on and show it in a timeline view for the user to easily see. It has been down for a very long time.
+IrishRail has the journey planner on their own website but it's less convenient to use. They also have a mobile app where buttons redirect to the website instead of working in the app itself. TrackTrack is an attempt to make up for the shortcomings of both apps. It will have the convenience of the GetThere.ie but introduce a few features from IrishRail.ie and wrap them in an aesthetically pleasing UI.
 
-``TrackTrack`` works more like GetThere.ie, with a few additions and much cleaner interface.
+Users will be able to look at train times, save routes for repeated viewing, see a map display of the train journey and check the prices of boarding.
 
 ## Database
 
