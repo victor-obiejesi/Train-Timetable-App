@@ -4,15 +4,67 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.traintimeapp.data.GtfsRepository
-import com.example.traintimeapp.data.TrainRoute
+import com.example.traintimeapp.data.Stop
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+import com.example.traintimeapp.data.TripLeg
+import com.example.traintimeapp.data.StopOnTrip
 
 class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
 
-    val routes: StateFlow<List<TrainRoute>> = repository.routes
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _originQuery = MutableStateFlow("")
+    val originQuery: StateFlow<String> = _originQuery
+
+    private val _destQuery = MutableStateFlow("")
+    val destQuery: StateFlow<String> = _destQuery
+
+    private val _origin = MutableStateFlow<Stop?>(null)
+    val origin: StateFlow<Stop?> = _origin
+
+    private val _destination = MutableStateFlow<Stop?>(null)
+    val destination: StateFlow<Stop?> = _destination
+
+    // Editing the text invalidates the previous choice
+    fun onOriginQueryChange(text: String) {
+        _originQuery.value = text
+        _origin.value = null
+    }
+
+    fun onDestQueryChange(text: String) {
+        _destQuery.value = text
+        _destination.value = null
+    }
+
+    fun selectOrigin(stop: Stop) {
+        _origin.value = stop
+        _originQuery.value = stop.stopName
+    }
+
+    fun selectDestination(stop: Stop) {
+        _destination.value = stop
+        _destQuery.value = stop.stopName
+    }
+
+    val originMatches: StateFlow<List<Stop>> = matches(_originQuery)
+    val destMatches: StateFlow<List<Stop>> = matches(_destQuery)
+
+    private fun matches(query: StateFlow<String>): StateFlow<List<Stop>> =
+        combine(repository.stops, query) { list, q ->
+            if (q.isBlank()) list
+            else list.filter { it.stopName.contains(q.trim(), ignoreCase = true) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    suspend fun tripsFor(originId: String, destId: String, date: LocalDate): List<TripLeg> =
+        repository.tripsFor(originId, destId, date)
+
+    suspend fun stopsBetween(tripId: String, originId: String, destId: String): List<StopOnTrip> =
+        repository.stopsBetween(tripId, originId, destId)
+
+    suspend fun stopName(stopId: String): String? = repository.stopName(stopId)
 }
 
 class MyViewModelFactory(private val repository: GtfsRepository) : ViewModelProvider.Factory {

@@ -1,21 +1,110 @@
 package com.example.traintimeapp.pages
 
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.traintimeapp.MyViewModel
 
+private enum class Field { ORIGIN, DESTINATION }
+
 @Composable
 fun Search(navController: NavController, viewModel: MyViewModel) {
-    val routes by viewModel.routes.collectAsState()
+    val originQuery by viewModel.originQuery.collectAsState()
+    val destQuery by viewModel.destQuery.collectAsState()
+    val origin by viewModel.origin.collectAsState()
+    val destination by viewModel.destination.collectAsState()
+    val originMatches by viewModel.originMatches.collectAsState()
+    val destMatches by viewModel.destMatches.collectAsState()
 
-    LazyColumn {
-        items(routes) { route ->
-            Text(route.longName)
+    var activeField by rememberSaveable { mutableStateOf<Field?>(null) }
+    val focusManager = LocalFocusManager.current
+
+    // Only suggest while a field is focused and has no stop chosen yet
+    val suggestions = when {
+        activeField == Field.ORIGIN && origin == null -> originMatches
+        activeField == Field.DESTINATION && destination == null -> destMatches
+        else -> emptyList()
+    }
+
+    val chosenOrigin = origin
+    val chosenDestination = destination
+    val canSearch = chosenOrigin != null && chosenDestination != null &&
+            chosenOrigin.stopId != chosenDestination.stopId
+
+    Column {
+        OutlinedTextField(
+            value = originQuery,
+            onValueChange = viewModel::onOriginQueryChange,
+            label = { Text("From") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .onFocusChanged { if (it.isFocused) activeField = Field.ORIGIN }
+        )
+        OutlinedTextField(
+            value = destQuery,
+            onValueChange = viewModel::onDestQueryChange,
+            label = { Text("To") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .onFocusChanged { if (it.isFocused) activeField = Field.DESTINATION }
+        )
+
+        Button(
+            enabled = canSearch,
+            onClick = {
+                if (chosenOrigin != null && chosenDestination != null) {
+                    val o = Uri.encode(chosenOrigin.stopId)
+                    val d = Uri.encode(chosenDestination.stopId)
+                    navController.navigate("times?originId=$o&destId=$d") {
+                        launchSingleTop = true
+                    }
+                }
+            },
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text("Show times")
+        }
+
+        if (chosenOrigin != null && chosenDestination != null && !canSearch) {
+            Text("Choose two different stations", modifier = Modifier.padding(8.dp))
+        }
+
+        LazyColumn {
+            items(suggestions, key = { it.stopId }) { stop ->
+                Text(
+                    text = stop.stopName,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (activeField == Field.ORIGIN) viewModel.selectOrigin(stop)
+                            else viewModel.selectDestination(stop)
+                            focusManager.clearFocus()
+                        }
+                        .padding(12.dp)
+                )
+            }
         }
     }
 }

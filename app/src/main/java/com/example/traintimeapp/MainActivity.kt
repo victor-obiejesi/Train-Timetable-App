@@ -47,7 +47,6 @@ import android.util.Log
 import com.example.traintimeapp.data.AppDb
 import androidx.compose.runtime.remember
 import com.example.traintimeapp.data.GtfsRepository
-const val NO_JOURNEY = -1
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +105,13 @@ fun MainFunction() {
     val currentItem = navItemList.firstOrNull { currentRoute.startsWith(it.screen.route) }
 
     fun navigateTo(route: String) {
+        if (route == Screen.Search.route) {
+            // Search is the start destination, so it's always at the bottom of the stack
+            if (!navController.popBackStack(Screen.Search.route, inclusive = false)) {
+                navController.navigate(Screen.Search.route) { launchSingleTop = true }
+            }
+            return
+        }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true

@@ -6,10 +6,17 @@ import kotlinx.coroutines.flow.Flow
 
 data class TripLeg(
     val tripId: String,
-    val departure: Int,   // at the origin
-    val arrival: Int      // at the destination
+    val departure: Int,
+    val arrival: Int,
+    val headsign: String
 )
 
+data class StopOnTrip(
+    val stopId: String,
+    val stopName: String,
+    val arrival: Int,
+    val departure: Int
+)
 @Dao
 interface GtfsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertStops(items: List<Stop>)
@@ -25,17 +32,50 @@ interface GtfsDao {
     @Query("SELECT * FROM stops ORDER BY stopName ASC")
     fun getAllStops(): Flow<List<Stop>>
 
-    // Trips that visit the origin before the destination (this ordering gives the direction).
-    // Day-of-week filtering comes in the next step.
+    // Trips from origin to destination that run on the given date.
+// dayOfWeek: 1 = Monday ... 7 = Sunday. date: yyyyMMdd.
     @Query("""
-        SELECT o.tripId AS tripId, o.departure AS departure, d.arrival AS arrival
-        FROM stop_times o
-        JOIN stop_times d ON o.tripId = d.tripId
-        WHERE o.stopId = :originId AND d.stopId = :destId
-          AND o.stopSequence < d.stopSequence
-        ORDER BY o.departure ASC
-    """)
-    suspend fun findTrips(originId: String, destId: String): List<TripLeg>
+    SELECT o.tripId AS tripId, o.departure AS departure, d.arrival AS arrival, t.headsign AS headsign
+    FROM stop_times o
+    JOIN stop_times d ON o.tripId = d.tripId
+    JOIN trips t ON t.tripId = o.tripId
+    WHERE o.stopId = :originId AND d.stopId = :destId
+      AND o.stopSequence < d.stopSequence
+      AND (
+        (
+          t.serviceId IN (
+            SELECT c.serviceId FROM calendar c
+            WHERE c.startDate <= :date AND c.endDate >= :date
+              AND (CASE :dayOfWeek
+                    WHEN 1 THEN c.monday WHEN 2 THEN c.tuesday WHEN 3 THEN c.wednesday
+                    WHEN 4 THEN c.thursday WHEN 5 THEN c.friday WHEN 6 THEN c.saturday
+                    ELSE c.sunday END) = 1
+          )
+          AND t.serviceId NOT IN (
+            SELECT serviceId FROM calendar_dates WHERE date = :date AND exceptionType = 2
+          )
+        )
+        OR t.serviceId IN (
+          SELECT serviceId FROM calendar_dates WHERE date = :date AND exceptionType = 1
+        )
+      )
+    ORDER BY o.departure ASC
+""")
+    suspend fun findTrips(originId: String, destId: String, date: String, dayOfWeek: Int): List<TripLeg>
+
+    @Query("""
+    SELECT s.stopId AS stopId, s.stopName AS stopName, st.arrival AS arrival, st.departure AS departure
+    FROM stop_times st
+    JOIN stops s ON s.stopId = st.stopId
+    WHERE st.tripId = :tripId
+      AND st.stopSequence >= (SELECT stopSequence FROM stop_times WHERE tripId = :tripId AND stopId = :originId)
+      AND st.stopSequence <= (SELECT stopSequence FROM stop_times WHERE tripId = :tripId AND stopId = :destId)
+    ORDER BY st.stopSequence ASC
+""")
+    suspend fun getStopsBetween(tripId: String, originId: String, destId: String): List<StopOnTrip>
+
+    @Query("SELECT stopName FROM stops WHERE stopId = :stopId")
+    suspend fun getStopName(stopId: String): String?
 
     @Query("SELECT * FROM routes ORDER BY longName ASC")
     fun getAllRoutes(): Flow<List<TrainRoute>>
