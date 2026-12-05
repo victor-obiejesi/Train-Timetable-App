@@ -75,6 +75,7 @@ fun Search(navController: NavController, viewModel: MyViewModel) {
             enabled = canSearch,
             onClick = {
                 if (chosenOrigin != null && chosenDestination != null) {
+                    viewModel.recordSearch(chosenOrigin.stopId, chosenDestination.stopId)
                     val o = Uri.encode(chosenOrigin.stopId)
                     val d = Uri.encode(chosenDestination.stopId)
                     navController.navigate("times?originId=$o&destId=$d") {

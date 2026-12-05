@@ -13,6 +13,12 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import com.example.traintimeapp.data.TripLeg
 import com.example.traintimeapp.data.StopOnTrip
+import com.example.traintimeapp.data.NextDeparture
+import com.example.traintimeapp.data.SavedJourney
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import com.example.traintimeapp.data.RecentSearch
 
 class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
 
@@ -65,6 +71,28 @@ class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
         repository.stopsBetween(tripId, originId, destId)
 
     suspend fun stopName(stopId: String): String? = repository.stopName(stopId)
+
+    val saved: StateFlow<List<SavedJourney>> = repository.saved
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun isSaved(originId: String, destId: String): Flow<Boolean> = repository.isSaved(originId, destId)
+
+    fun toggleSaved(originId: String, destId: String, currentlySaved: Boolean) {
+        viewModelScope.launch {
+            if (currentlySaved) repository.unsave(originId, destId)
+            else repository.save(originId, destId)
+        }
+    }
+
+    suspend fun nextDeparture(originId: String, destId: String, now: LocalDateTime): NextDeparture? =
+        repository.nextDeparture(originId, destId, now)
+
+    val recent: StateFlow<List<RecentSearch>> = repository.recent
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun recordSearch(originId: String, destId: String) {
+        viewModelScope.launch { repository.addRecent(originId, destId) }
+    }
 }
 
 class MyViewModelFactory(private val repository: GtfsRepository) : ViewModelProvider.Factory {

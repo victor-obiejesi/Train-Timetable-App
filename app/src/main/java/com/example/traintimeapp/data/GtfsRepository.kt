@@ -3,6 +3,7 @@ package com.example.traintimeapp.data
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 class GtfsRepository(private val context: Context, private val db: AppDb) {
@@ -25,4 +26,40 @@ class GtfsRepository(private val context: Context, private val db: AppDb) {
         dao.getStopsBetween(tripId, originId, destId)
 
     suspend fun stopName(stopId: String): String? = dao.getStopName(stopId)
+
+    val saved: Flow<List<SavedJourney>> = dao.getAllSaved()
+
+    fun isSaved(originId: String, destId: String): Flow<Boolean> = dao.isSaved(originId, destId)
+
+    suspend fun save(originId: String, destId: String) =
+        dao.insertSaved(SavedJourney(originStopId = originId, destinationStopId = destId))
+
+    suspend fun unsave(originId: String, destId: String) = dao.deleteSaved(originId, destId)
+
+    suspend fun nextDeparture(originId: String, destId: String, now: LocalDateTime): NextDeparture? {
+        val nowSeconds = now.toLocalTime().toSecondOfDay()
+        for (offset in 0..7) {
+            val date = now.toLocalDate().plusDays(offset.toLong())
+            val trips = tripsFor(originId, destId, date)   // already sorted by departure
+            val next = if (offset == 0) trips.firstOrNull { it.departure >= nowSeconds }
+            else trips.firstOrNull()
+            if (next != null) return NextDeparture(date, next)
+        }
+        return null
+    }
+
+    val recent: Flow<List<RecentSearch>> = dao.getRecent()
+
+    suspend fun addRecent(originId: String, destId: String) {
+        dao.insertRecent(
+            RecentSearch(
+                originStopId = originId,
+                destinationStopId = destId,
+                searchedAt = System.currentTimeMillis()
+            )
+        )
+        dao.trimRecent()
+    }
 }
+
+data class NextDeparture(val date: LocalDate, val trip: TripLeg)

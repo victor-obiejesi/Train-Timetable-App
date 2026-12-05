@@ -105,13 +105,8 @@ fun MainFunction() {
     val currentItem = navItemList.firstOrNull { currentRoute.startsWith(it.screen.route) }
 
     fun navigateTo(route: String) {
-        if (route == Screen.Search.route) {
-            // Search is the start destination, so it's always at the bottom of the stack
-            if (!navController.popBackStack(Screen.Search.route, inclusive = false)) {
-                navController.navigate(Screen.Search.route) { launchSingleTop = true }
-            }
-            return
-        }
+        if (navController.popBackStack(route, inclusive = false)) return
+
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true

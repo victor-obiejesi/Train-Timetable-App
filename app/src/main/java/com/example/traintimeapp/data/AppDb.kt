@@ -79,14 +79,37 @@ interface GtfsDao {
 
     @Query("SELECT * FROM routes ORDER BY longName ASC")
     fun getAllRoutes(): Flow<List<TrainRoute>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSaved(item: SavedJourney)
+
+    @Query("DELETE FROM saved WHERE originStopId = :originId AND destinationStopId = :destId")
+    suspend fun deleteSaved(originId: String, destId: String)
+
+    @Query("SELECT * FROM saved ORDER BY savedId DESC")
+    fun getAllSaved(): Flow<List<SavedJourney>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM saved WHERE originStopId = :originId AND destinationStopId = :destId)")
+    fun isSaved(originId: String, destId: String): Flow<Boolean>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecent(item: RecentSearch)
+
+    @Query("SELECT * FROM recent ORDER BY searchedAt DESC LIMIT 20")
+    fun getRecent(): Flow<List<RecentSearch>>
+
+    // Keep only the 20 most recent searches
+    @Query("DELETE FROM recent WHERE recentId NOT IN (SELECT recentId FROM recent ORDER BY searchedAt DESC LIMIT 20)")
+    suspend fun trimRecent()
 }
 
 @Database(
     entities = [Stop::class, TrainRoute::class, Trip::class, StopTime::class,
-        ServiceCalendar::class, ServiceException::class],
-    version = 1,
+        ServiceCalendar::class, ServiceException::class, SavedJourney::class, RecentSearch::class],
+    version = 3,
     exportSchema = false
 )
+
 abstract class AppDb : RoomDatabase() {
     abstract fun gtfsDao(): GtfsDao
 
@@ -96,6 +119,7 @@ abstract class AppDb : RoomDatabase() {
         fun get(context: Context): AppDb =
             INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(context.applicationContext, AppDb::class.java, "traintime.db")
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build().also { INSTANCE = it }
             }
     }

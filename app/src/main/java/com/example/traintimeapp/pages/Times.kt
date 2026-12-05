@@ -38,6 +38,8 @@ import com.example.traintimeapp.data.TripLeg
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.material3.Button
+import androidx.compose.runtime.collectAsState
 
 private const val DAYS = 7
 private const val START_PAGE = (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % DAYS)
@@ -63,22 +65,34 @@ private fun TimesContent(viewModel: MyViewModel, originId: String, destId: Strin
     val pagerState = rememberPagerState(initialPage = START_PAGE) { Int.MAX_VALUE }
     val offset = pagerState.currentPage % DAYS
 
+    val isSaved by remember(originId, destId) { viewModel.isSaved(originId, destId) }
+        .collectAsState(initial = false)
+
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "$originName to $destName",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)
-        )
-        Text(
-            text = dayLabel(today.plusDays(offset.toLong()), offset),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        Text(
-            text = "Swipe for other days",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "$originName to $destName",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = dayLabel(today.plusDays(offset.toLong()), offset),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = "Swipe for other days",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Button(onClick = { viewModel.toggleSaved(originId, destId, isSaved) }) {
+                Text(if (isSaved) "Unsave" else "Save")
+            }
+        }
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             val dayOffset = page % DAYS
@@ -178,7 +192,7 @@ private fun TripRow(
     HorizontalDivider()
 }
 
-private fun formatTime(seconds: Int): String {
+fun formatTime(seconds: Int): String {
     val hours = (seconds / 3600) % 24
     val minutes = (seconds % 3600) / 60
     return "%02d:%02d".format(hours, minutes)
