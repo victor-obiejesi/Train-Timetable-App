@@ -35,7 +35,7 @@ data class StopTime(
     val tripId: String,
     val stopSequence: Int,
     val stopId: String,
-    val arrival: Int,    // seconds since midnight, can exceed 86400
+    val arrival: Int,
     val departure: Int
 )
 
@@ -53,4 +53,25 @@ data class ServiceException(
     val serviceId: String,
     val date: String,        // yyyyMMdd
     val exceptionType: Int   // 1 = added, 2 = removed
+)
+
+@Entity(
+    tableName = "saved",
+    indices = [Index(value = ["originStopId", "destinationStopId"], unique = true)]
+)
+data class SavedJourney(
+    @PrimaryKey(autoGenerate = true) val savedId: Int = 0,
+    val originStopId: String,
+    val destinationStopId: String
+)
+
+@Entity(
+    tableName = "recent",
+    indices = [Index(value = ["originStopId", "destinationStopId"], unique = true)]
+)
+data class RecentSearch(
+    @PrimaryKey(autoGenerate = true) val recentId: Int = 0,
+    val originStopId: String,
+    val destinationStopId: String,
+    val searchedAt: Long
 )
