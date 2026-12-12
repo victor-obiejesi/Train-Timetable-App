@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.traintimeapp.MyViewModel
+import androidx.compose.material3.HorizontalDivider
 
 private enum class Field { ORIGIN, DESTINATION }
 
@@ -83,7 +84,7 @@ fun Search(navController: NavController, viewModel: MyViewModel) {
                     }
                 }
             },
-            modifier = Modifier.padding(horizontal = 8.dp)
+            modifier = Modifier.padding(8.dp)
         ) {
             Text("Show times")
         }
@@ -92,19 +93,27 @@ fun Search(navController: NavController, viewModel: MyViewModel) {
             Text("Choose two different stations", modifier = Modifier.padding(8.dp))
         }
 
+        HorizontalDivider()
+
         LazyColumn {
             items(suggestions, key = { it.stopId }) { stop ->
-                Text(
-                    text = stop.stopName,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (activeField == Field.ORIGIN) viewModel.selectOrigin(stop)
-                            else viewModel.selectDestination(stop)
-                            focusManager.clearFocus()
-                        }
-                        .padding(12.dp)
-                )
+                Column {
+                    Text(
+                        text = stop.stopName,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (activeField == Field.ORIGIN)
+                                    viewModel.selectOrigin(stop)
+                                else
+                                    viewModel.selectDestination(stop)
+
+                                focusManager.clearFocus()
+                            }
+                            .padding(16.dp)
+                    )
+                    HorizontalDivider()
+                }
             }
         }
     }

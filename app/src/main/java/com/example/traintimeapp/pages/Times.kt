@@ -40,6 +40,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.compose.material3.Button
 import androidx.compose.runtime.collectAsState
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 
 private const val DAYS = 7
 private const val START_PAGE = (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % DAYS)
@@ -49,12 +51,12 @@ fun Times(navController: NavController, viewModel: MyViewModel, originId: String
     if (originId == null || destId == null) {
         NoJourneySelected()
     } else {
-        TimesContent(viewModel, originId, destId)
+        TimesContent(navController, viewModel, originId, destId)
     }
 }
 
 @Composable
-private fun TimesContent(viewModel: MyViewModel, originId: String, destId: String) {
+private fun TimesContent(navController: NavController, viewModel: MyViewModel, originId: String, destId: String) {
     val today = remember { LocalDate.now() }
     val now = rememberNow()
     val nowSeconds = now.toLocalTime().toSecondOfDay()
@@ -69,30 +71,47 @@ private fun TimesContent(viewModel: MyViewModel, originId: String, destId: Strin
         .collectAsState(initial = false)
 
     Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            modifier = Modifier
+                .padding(start = 16.dp, top = 10.dp, end = 0.dp, bottom = 0.dp),
+            text = "$originName to $destName",
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(modifier = Modifier
+            .padding(start = 16.dp, top = 5.dp, end = 0.dp, bottom = 0.dp),
+            text = dayLabel(today.plusDays(offset.toLong()), offset),
+            style = MaterialTheme.typography.titleSmall
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "$originName to $destName",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = dayLabel(today.plusDays(offset.toLong()), offset),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    text = "Swipe for other days",
-                    style = MaterialTheme.typography.bodySmall
-                )
+            Button(onClick = {
+                navController.navigate(
+                    "map?originId=${Uri.encode(originId)}&destId=${Uri.encode(destId)}"
+                ) {
+                    launchSingleTop = true
+                }
+            }) {
+                Text("Map")
             }
-            Button(onClick = { viewModel.toggleSaved(originId, destId, isSaved) }) {
+
+            Button(onClick = {
+                viewModel.toggleSaved(originId, destId, isSaved)
+            }) {
                 Text(if (isSaved) "Unsave" else "Save")
             }
         }
+        Text(modifier = Modifier
+            .padding(start = 16.dp, top = 0.dp, end = 0.dp, bottom = 4.dp),
+            text = "Swipe for other days",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        HorizontalDivider()
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             val dayOffset = page % DAYS

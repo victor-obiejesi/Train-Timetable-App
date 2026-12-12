@@ -60,6 +60,11 @@ class GtfsRepository(private val context: Context, private val db: AppDb) {
         )
         dao.trimRecent()
     }
+
+    suspend fun mapStops(originId: String, destId: String): List<MapStop> {
+        val tripId = dao.findLongestTripId(originId, destId) ?: return emptyList()
+        return dao.getMapStops(tripId, originId, destId)
+    }
 }
 
 data class NextDeparture(val date: LocalDate, val trip: TripLeg)

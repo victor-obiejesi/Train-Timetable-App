@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import com.example.traintimeapp.data.RecentSearch
+import com.example.traintimeapp.data.MapStop
 
 class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
 
@@ -34,7 +35,6 @@ class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
     private val _destination = MutableStateFlow<Stop?>(null)
     val destination: StateFlow<Stop?> = _destination
 
-    // Editing the text invalidates the previous choice
     fun onOriginQueryChange(text: String) {
         _originQuery.value = text
         _origin.value = null
@@ -93,6 +93,9 @@ class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
     fun recordSearch(originId: String, destId: String) {
         viewModelScope.launch { repository.addRecent(originId, destId) }
     }
+
+    suspend fun mapStops(originId: String, destId: String): List<MapStop> =
+        repository.mapStops(originId, destId)
 }
 
 class MyViewModelFactory(private val repository: GtfsRepository) : ViewModelProvider.Factory {
