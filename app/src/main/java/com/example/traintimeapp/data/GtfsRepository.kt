@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.map
 
 class GtfsRepository(private val context: Context, private val db: AppDb) {
     private val dao = db.gtfsDao()
@@ -64,6 +65,12 @@ class GtfsRepository(private val context: Context, private val db: AppDb) {
     suspend fun mapStops(originId: String, destId: String): List<MapStop> {
         val tripId = dao.findLongestTripId(originId, destId) ?: return emptyList()
         return dao.getMapStops(tripId, originId, destId)
+    }
+
+    val settings: Flow<AppSettings> = dao.getSettings().map { it ?: AppSettings() }
+
+    suspend fun updateSettings(change: (AppSettings) -> AppSettings) {
+        dao.saveSettings(change(dao.getSettingsOnce() ?: AppSettings()))
     }
 }
 

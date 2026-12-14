@@ -75,3 +75,11 @@ data class RecentSearch(
     val destinationStopId: String,
     val searchedAt: Long
 )
+
+@Entity(tableName = "settings")
+data class AppSettings(
+    @PrimaryKey val id: Int = 1,
+    val entriesPerPage: Int = 20,
+    val isDarkMode: Boolean = false,
+    val accentColour: String = "#3F51B5"
+)

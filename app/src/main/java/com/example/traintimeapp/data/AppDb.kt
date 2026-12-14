@@ -124,12 +124,22 @@ interface GtfsDao {
         ORDER BY st.stopSequence ASC
     """)
         suspend fun getMapStops(tripId: String, originId: String, destId: String): List<MapStop>
-    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveSettings(settings: AppSettings)
+
+    @Query("SELECT * FROM settings WHERE id = 1")
+    fun getSettings(): Flow<AppSettings?>
+
+    @Query("SELECT * FROM settings WHERE id = 1")
+    suspend fun getSettingsOnce(): AppSettings?
+}
 
 @Database(
     entities = [Stop::class, TrainRoute::class, Trip::class, StopTime::class,
-        ServiceCalendar::class, ServiceException::class, SavedJourney::class, RecentSearch::class],
-    version = 3,
+        ServiceCalendar::class, ServiceException::class, SavedJourney::class,
+        RecentSearch::class, AppSettings::class],
+    version = 4,
     exportSchema = false
 )
 

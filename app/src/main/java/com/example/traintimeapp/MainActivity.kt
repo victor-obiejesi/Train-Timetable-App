@@ -50,15 +50,21 @@ import com.example.traintimeapp.pages.Saved
 import com.example.traintimeapp.pages.Search
 import com.example.traintimeapp.pages.Settings
 import com.example.traintimeapp.pages.Times
-import com.example.traintimeapp.ui.theme.TrainTimeAppTheme
+import com.example.traintimeapp.data.AppSettings
+import com.example.traintimeapp.ui.theme.AppTheme
+import androidx.compose.runtime.collectAsState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            TrainTimeAppTheme {
-                MainFunction()
+            val context = LocalContext.current
+            val repository = remember { GtfsRepository(context.applicationContext, AppDb.get(context)) }
+            val settings: AppSettings? by repository.settings.collectAsState(initial = null)
+
+            settings?.let { loaded ->
+                AppTheme(loaded) { MainFunction(repository) }
             }
         }
     }
@@ -88,9 +94,7 @@ private val journeyArguments = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainFunction() {
-    val context = LocalContext.current
-    val repository = remember { GtfsRepository(context.applicationContext, AppDb.get(context)) }
+fun MainFunction(repository: GtfsRepository) {
     val factory = remember { MyViewModelFactory(repository) }
 
     LaunchedEffect(Unit) {
@@ -115,7 +119,6 @@ fun MainFunction() {
     val currentRoute = backStackEntry?.destination?.route.orEmpty()
     val currentItem = navItemList.firstOrNull { currentRoute.startsWith(it.screen.route) }
 
-    // Remember the last journey the user opened on Times or Map
     var lastOrigin by rememberSaveable { mutableStateOf<String?>(null) }
     var lastDest by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -129,7 +132,6 @@ fun MainFunction() {
     }
 
     fun navigateTo(route: String) {
-        // If the page is already in the back stack, go back to it
         if (navController.popBackStack(route, inclusive = false)) return
 
         navController.navigate(route) {
@@ -190,7 +192,7 @@ fun MainFunction() {
             composable(Screen.Search.route) { Search(navController, viewModel(factory = factory)) }
             composable(Screen.Saved.route) { Saved(navController, viewModel(factory = factory)) }
             composable(Screen.Recent.route) { Recent(navController, viewModel(factory = factory)) }
-            composable(Screen.Settings.route) { Settings(navController) }
+            composable(Screen.Settings.route) { Settings(navController, viewModel(factory = factory)) }
             composable(Screen.Times.route + JOURNEY_ARGS, journeyArguments) {
                 Times(
                     navController, viewModel(factory = factory),

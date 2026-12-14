@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import com.example.traintimeapp.data.RecentSearch
 import com.example.traintimeapp.data.MapStop
+import com.example.traintimeapp.data.AppSettings
 
 class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
 
@@ -96,6 +97,21 @@ class MyViewModel(private val repository: GtfsRepository) : ViewModel() {
 
     suspend fun mapStops(originId: String, destId: String): List<MapStop> =
         repository.mapStops(originId, destId)
+
+    val settings: StateFlow<AppSettings> = repository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+
+    fun setDarkMode(on: Boolean) {
+        viewModelScope.launch { repository.updateSettings { it.copy(isDarkMode = on) } }
+    }
+
+    fun setEntriesPerPage(count: Int) {
+        viewModelScope.launch { repository.updateSettings { it.copy(entriesPerPage = count) } }
+    }
+
+    fun setAccentColour(hex: String) {
+        viewModelScope.launch { repository.updateSettings { it.copy(accentColour = hex) } }
+    }
 }
 
 class MyViewModelFactory(private val repository: GtfsRepository) : ViewModelProvider.Factory {

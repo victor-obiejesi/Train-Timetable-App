@@ -28,6 +28,7 @@ private enum class Field { ORIGIN, DESTINATION }
 
 @Composable
 fun Search(navController: NavController, viewModel: MyViewModel) {
+    val settings by viewModel.settings.collectAsState()
     val originQuery by viewModel.originQuery.collectAsState()
     val destQuery by viewModel.destQuery.collectAsState()
     val origin by viewModel.origin.collectAsState()
@@ -38,7 +39,6 @@ fun Search(navController: NavController, viewModel: MyViewModel) {
     var activeField by rememberSaveable { mutableStateOf<Field?>(null) }
     val focusManager = LocalFocusManager.current
 
-    // Only suggest while a field is focused and has no stop chosen yet
     val suggestions = when {
         activeField == Field.ORIGIN && origin == null -> originMatches
         activeField == Field.DESTINATION && destination == null -> destMatches
@@ -96,7 +96,7 @@ fun Search(navController: NavController, viewModel: MyViewModel) {
         HorizontalDivider()
 
         LazyColumn {
-            items(suggestions, key = { it.stopId }) { stop ->
+            items(suggestions.take(settings.entriesPerPage), key = { it.stopId }) { stop ->
                 Column {
                     Text(
                         text = stop.stopName,
