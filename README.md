@@ -1,7 +1,6 @@
 # Mobile App Proposal - TrackTrack
 ## Update
 * I was not able to add ticket price functionality. In the time required I couldn't collect and set up the required data. The spec is unedited so you could see the plan. Perhaps in the future I could return to this project and finish it.
-* Android Studio consistently found "Warnings" at each commit I made but never gave any insight as to what those warnings were about. The "breakdown/review" option was simply not functional. I apologize if there is any reason you cannot run the application.
 
 ## Overview
 
